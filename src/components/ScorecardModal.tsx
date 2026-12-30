@@ -10,11 +10,11 @@ type ScorecardModalProps = {
 export function ScorecardModal({ onHire, onClose }: ScorecardModalProps) {
   const [laughs, setLaughs] = useState(98);
   const [coding, setCoding] = useState(95);
-  const [midnightSpeed, setMidnightSpeed] = useState(100);
+  const [flirting, setFlirting] = useState(99);
   const [ghostWarning, setGhostWarning] = useState<string | null>(null);
   const [ghostTries, setGhostTries] = useState(0);
 
-  const avg = Math.round((laughs + coding + midnightSpeed) / 3);
+  const avg = Math.round((laughs + coding + flirting) / 3);
 
   const handleGhostAttempt = () => {
     const next = ghostTries + 1;
@@ -23,8 +23,8 @@ export function ScorecardModal({ onHire, onClose }: ScorecardModalProps) {
       next === 1
         ? "Locked at 0%. Nice try, HR."
         : next === 2
-          ? "Still 0%. Zero ghosting is hardcoded in the contract."
-          : "You can keep dragging it, it's staying at 0%.",
+          ? "Still 0%. Not leaving you on seen."
+          : "Bold of you to keep trying.",
     );
   };
 
@@ -43,7 +43,7 @@ export function ScorecardModal({ onHire, onClose }: ScorecardModalProps) {
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="modal-top modal-top--between">
-            <span className="eyebrow">PLAYABLE HR SCORECARD</span>
+            <span className="eyebrow">HR SCORECARD</span>
             <button
               type="button"
               className="icon-btn"
@@ -58,14 +58,12 @@ export function ScorecardModal({ onHire, onClose }: ScorecardModalProps) {
           <h2 className="modal-title" id="scorecard-title">
             Rate Zaheer.
           </h2>
-          <p className="modal-sub">
-            Slide anything you want. Fair warning: one of these refuses to move.
-          </p>
+          <p className="modal-sub">Drag anything. One refuses to move.</p>
 
           <div className="slider-list">
             <label className="slider-row">
               <div className="slider-head">
-                <span className="slider-name">Making you laugh at your lowest</span>
+                <span className="slider-name">Making you laugh</span>
                 <span className="slider-val">{laughs}%</span>
               </div>
               <input
@@ -80,7 +78,7 @@ export function ScorecardModal({ onHire, onClose }: ScorecardModalProps) {
 
             <label className="slider-row">
               <div className="slider-head">
-                <span className="slider-name">Full-stack coding skills</span>
+                <span className="slider-name">Coding skills</span>
                 <span className="slider-val">{coding}%</span>
               </div>
               <input
@@ -95,22 +93,22 @@ export function ScorecardModal({ onHire, onClose }: ScorecardModalProps) {
 
             <label className="slider-row">
               <div className="slider-head">
-                <span className="slider-name">12:09 AM reply speed</span>
-                <span className="slider-val">{midnightSpeed}%</span>
+                <span className="slider-name">Midnight flirting</span>
+                <span className="slider-val">{flirting}%</span>
               </div>
               <input
                 type="range"
                 min={70}
                 max={100}
-                value={midnightSpeed}
-                onChange={(e) => setMidnightSpeed(Number(e.target.value))}
+                value={flirting}
+                onChange={(e) => setFlirting(Number(e.target.value))}
                 className="editorial-range"
               />
             </label>
 
             <label className="slider-row">
               <div className="slider-head">
-                <span className="slider-name">Chance of ghosting</span>
+                <span className="slider-name">Ghosting you</span>
                 <span className="slider-val rose-text">0%</span>
               </div>
               <input
@@ -130,10 +128,8 @@ export function ScorecardModal({ onHire, onClose }: ScorecardModalProps) {
 
           <div className="scorecard-foot">
             <div>
-              <span className="eyebrow">OVERALL SCORE</span>
-              <div className="scorecard-verdict">
-                {avg}% · Strong hire
-              </div>
+              <span className="eyebrow">VERDICT</span>
+              <div className="scorecard-verdict">{avg}% · Hire him</div>
             </div>
 
             <button

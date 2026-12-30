@@ -5,6 +5,7 @@ import {
   MANSI_PROFILE,
   NICE_NOTES,
   OFFER_PERKS,
+  ZAHEER_PROFILE,
 } from "../data/mansi-content";
 
 type AcceptedOverlayProps = {
@@ -27,12 +28,10 @@ export function AcceptedOverlay({
 
   const subtitle =
     dodgeCount === 0
-      ? "Zero hesitation. Easily the smartest hiring call on LinkedIn."
+      ? "Zero hesitation. Dangerous move, HR."
       : dodgeCount === 1
-        ? "Only tried rejecting me once. I'll take that as a strong yes."
-        : dodgeCount === 2
-          ? "Only chased Reject twice. Strong culture fit confirmed."
-          : `Took ${dodgeCount} attempts to stop chasing Reject, but we got there.`;
+        ? "Only tried rejecting me once. Flattered."
+        : `Chased Reject ${dodgeCount} times and still folded.`;
 
   const handleNextNote = (event: React.MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -68,7 +67,7 @@ export function AcceptedOverlay({
             onClick={onOpenGame}
           >
             <Gamepad2 size={13} strokeWidth={1.7} aria-hidden="true" />
-            Play mini-game
+            Play
           </button>
           <button
             type="button"
@@ -85,17 +84,22 @@ export function AcceptedOverlay({
         <div className="accepted-inner">
           <div className="accepted-top-row">
             <div className="accepted-identity">
-              <img
-                src={MANSI_PROFILE.photoUrl}
-                alt={MANSI_PROFILE.name}
-                className="accepted-avatar"
-              />
+              <div className="avatar-pair">
+                <img
+                  src={MANSI_PROFILE.photoUrl}
+                  alt={MANSI_PROFILE.name}
+                  className="accepted-avatar"
+                />
+                <img
+                  src={ZAHEER_PROFILE.photoUrl}
+                  alt={ZAHEER_PROFILE.name}
+                  className="accepted-avatar accepted-avatar--second"
+                />
+              </div>
               <div>
-                <div className="eyebrow">
-                  OFFICIALLY HIRED · 1 ARROW, 2 GOALS
-                </div>
+                <div className="eyebrow">OFFICIALLY HIRED · 12:09 AM</div>
                 <div className="accepted-byline">
-                  Approved by {MANSI_PROFILE.name}
+                  {MANSI_PROFILE.firstName} × {ZAHEER_PROFILE.firstName}
                 </div>
               </div>
             </div>
@@ -118,7 +122,7 @@ export function AcceptedOverlay({
                   HR STAMPED
                 </>
               ) : (
-                "Tap to HR stamp"
+                "Tap to stamp"
               )}
             </motion.button>
           </div>
@@ -129,15 +133,11 @@ export function AcceptedOverlay({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           >
-            Best hiring decision all year,{" "}
+            Smartest move all year,{" "}
             <span className="rose-text">{MANSI_PROFILE.firstName}.</span>
           </motion.h1>
 
           <p className="accepted-sub">{subtitle}</p>
-
-          <div className="accepted-section-label">
-            Included in your package
-          </div>
 
           <ul className="offer-list">
             {OFFER_PERKS.map((perk, idx) => (
@@ -170,11 +170,9 @@ export function AcceptedOverlay({
           <div className="nice-note-card">
             <div className="nice-note-meta">
               <span className="eyebrow">
-                NOTE {noteIndex + 1} OF {NICE_NOTES.length}
+                {noteIndex + 1} / {NICE_NOTES.length}
               </span>
-              <span className="heart-tally">
-                {heartsSent} {heartsSent === 1 ? "heart" : "hearts"} sent
-              </span>
+              <span className="heart-tally">{heartsSent} ♥</span>
             </div>
 
             <div className="nice-note-stage">
@@ -185,7 +183,7 @@ export function AcceptedOverlay({
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 >
                   {NICE_NOTES[noteIndex]}
                 </motion.p>
@@ -200,7 +198,7 @@ export function AcceptedOverlay({
                 whileTap={{ scale: 0.96 }}
               >
                 <Heart size={15} fill="currentColor" aria-hidden="true" />
-                Send a heart &amp; next note
+                Next line
               </motion.button>
 
               <a
@@ -215,10 +213,7 @@ export function AcceptedOverlay({
             </div>
           </div>
 
-          <p className="accepted-ps">
-            P.S. If this made you smile even a little, you officially owe Zaheer
-            a coffee.
-          </p>
+          <p className="accepted-ps">p.s. you owe Zaheer a coffee now.</p>
         </div>
       </div>
     </motion.section>

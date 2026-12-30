@@ -3,9 +3,14 @@ export const MANSI_PROFILE = {
   firstName: "Mansi",
   role: "HR & Talent Acquisition",
   linkedinUrl: "https://www.linkedin.com/in/mansidixit3/",
-  linkedinHandle: "linkedin.com/in/mansidixit3",
   photoUrl: "/mansi.jpg",
   chatTime: "12:09 AM",
+} as const;
+
+export const ZAHEER_PROFILE = {
+  name: "Zaheer Khan",
+  firstName: "Zaheer",
+  photoUrl: "/zaheer.jpg",
 } as const;
 
 export type DodgeStage = {
@@ -16,46 +21,42 @@ export type DodgeStage = {
 export const DODGE_STAGES: readonly DodgeStage[] = [
   {
     label: "nice try, hr",
-    memo: "That button is currently serving its notice period.",
+    memo: "Button's on notice period.",
   },
   {
     label: "nope",
-    memo: 'Didn\'t you promise no "we\'ll get back to you"?',
-  },
-  {
-    label: "error 403",
-    memo: "System policy blocks rejecting good company.",
+    memo: 'You promised no "we\'ll get back to you."',
   },
   {
     label: "too slow",
-    memo: "Honestly admiring your dedication to clicking Reject at midnight.",
+    memo: "Playing hard to get at 12am. Respect.",
+  },
+  {
+    label: "error 403",
+    memo: "Can't reject this level of charm.",
   },
   {
     label: "resigned",
-    memo: "Update: the Reject button has officially resigned.",
+    memo: "Even the button wants you to hire me.",
   },
   {
     label: "click hire",
-    memo: "At this point you're just playing tag with a button.",
-  },
-  {
-    label: "give up",
-    memo: "HR compliance requires clicking Hire Zaheer now.",
+    memo: "Just click Hire before you fall for me.",
   },
 ];
 
 export const PORTRAIT_TAPS: readonly string[] = [
-  "10/10 candidate experience.",
-  "Best HR on LinkedIn, easily.",
-  "Replies in 60 seconds at 12:09 AM.",
-  "One arrow, two goals energy.",
-  "Go ahead, drag the photo again.",
+  "Dangerously good at 12am interviews.",
+  "Best HR on LinkedIn. Unfair honestly.",
+  "Keep tapping and I'll take it personally.",
+  "1 arrow, 2 goals. Mostly the second one.",
+  "Drag it again, I dare you.",
 ];
 
 export const MEMO_NOTES: readonly string[] = [
-  'One arrow, two goals. Make you laugh at your lowest, and prove the coding skills. No "we\'ll get back to you."',
-  "Playable things here: chase Reject, drag Mansi's photo, tweak the Scorecard, or open Play in the dock.",
-  "Built live right after a 12:09 AM LinkedIn DM, purely to pass the technical round.",
+  '1 arrow, 2 goals. No "we\'ll get back to you."',
+  "Try Reject. Drag your photo. Open Play below.",
+  "Most guys send resumes. I built a site at 12am.",
 ];
 
 export type OfferPerk = {
@@ -68,39 +69,41 @@ export const OFFER_PERKS: readonly OfferPerk[] = [
   {
     index: "01",
     title: "Bad-day laughs",
-    detail: "Guaranteed on your lowest days, with zero corny dad jokes.",
+    detail: "Guaranteed at your lowest. Zero corny jokes.",
   },
   {
     index: "02",
-    title: "Personal full-stack dev",
-    detail: "On call whenever a site, app, or random tech thing misbehaves.",
+    title: "Midnight replies",
+    detail: "Zero ghosting. Dangerously fast.",
   },
   {
     index: "03",
-    title: "Genuine company",
-    detail: "Calm listening on heavy days and loud cheering when you win.",
-  },
-  {
-    index: "04",
-    title: "Zero ghosting policy",
-    detail: 'Suspiciously fast midnight replies. Never a "we\'ll circle back."',
+    title: "Dev + good company",
+    detail: "Fixes your tech, ruins your sleep schedule.",
   },
 ];
 
 export const NICE_NOTES: readonly string[] = [
-  'Anyone who plays along with a "Hire me" DM at 12:09 AM already has elite energy.',
-  "You spend all day taking care of people and teams. Nice to be the one getting appreciated for once.",
-  "Easily the coolest, warmest HR on LinkedIn. 10/10 interview experience.",
-  "Hope the new year brings you calmer Mondays, bigger wins, and way more reasons to smile.",
-  "Proof that one random midnight message can turn into the best part of the night.",
-  "If this made you smile even once, consider the technical round passed. Coffee is officially on the schedule.",
+  'Replying to "Hire me" at 12:09 AM? Dangerous energy.',
+  "Let's be honest, neither of us is here for the job anymore.",
+  "You look way too good to still be working at midnight.",
+  "Most candidates send resumes. I built you a game.",
+  "Fair warning: I'm even better company off LinkedIn.",
+  "Tell me I passed so we can skip straight to coffee.",
 ];
 
-export const GAME_COMPLIMENTS: readonly string[] = [
-  "smooth catch.",
-  "elite hr reflexes.",
-  "one arrow, two goals.",
-  "zero ghosting energy.",
-  "already smiling, admit it.",
-  "10/10 interview vibes.",
+export const GAME_HEART_LINES: readonly string[] = [
+  "careful, you're catching feelings.",
+  "hr falling for a candidate at 12am.",
+  "admit it, you're smiling.",
+  "still pretending this is an interview?",
+  "that one counted as flirting.",
+  "suspiciously good at this.",
+  "smooth. very smooth.",
+];
+
+export const GAME_ZAHEER_LINES: readonly string[] = [
+  "+2 · caught him. now keep him.",
+  "+2 · bold move grabbing zaheer directly.",
+  "+2 · skipping straight to the good part.",
 ];

@@ -19,8 +19,6 @@ type NotesDrawerProps = {
 
 function formatTime(timestamp: number): string {
   return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "2-digit",
     hour: "numeric",
     minute: "2-digit",
   })
@@ -61,9 +59,9 @@ export function NotesDrawer({
       >
         <header className="drawer-head">
           <div>
-            <span className="eyebrow">FOR {MANSI_PROFILE.name.toUpperCase()}</span>
+            <span className="eyebrow">FOR {MANSI_PROFILE.firstName.toUpperCase()}</span>
             <h2 className="drawer-title" id="notes-title" style={{ marginTop: 8 }}>
-              Nice notes.
+              Notes.
             </h2>
           </div>
           <button
@@ -86,9 +84,7 @@ export function NotesDrawer({
                   className="draft-open"
                   onClick={(e) => onBurst(e.clientX, e.clientY, 14)}
                 >
-                  <span className="draft-meta">
-                    FROM ZAHEER · NOTE 0{idx + 1} · TAP FOR HEARTS
-                  </span>
+                  <span className="draft-meta">0{idx + 1} · TAP FOR HEARTS</span>
                   <span className="note-full-text">{note}</span>
                 </button>
                 <span className="note-heart-chip" aria-hidden="true">
@@ -101,7 +97,7 @@ export function NotesDrawer({
               <li className="draft-item" key={note.id}>
                 <div className="draft-open">
                   <span className="draft-meta">
-                    MANSI&apos;S VERDICT · {formatTime(note.createdAt)}
+                    MANSI · {formatTime(note.createdAt)}
                   </span>
                   <span className="note-full-text">{note.body}</span>
                 </div>
@@ -124,7 +120,7 @@ export function NotesDrawer({
             className="drawer-input"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Write your HR verdict for Zaheer..."
+            placeholder="Your verdict..."
             aria-label="Write a note"
           />
           <button

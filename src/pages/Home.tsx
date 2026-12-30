@@ -11,6 +11,7 @@ import {
   MANSI_PROFILE,
   MEMO_NOTES,
   PORTRAIT_TAPS,
+  ZAHEER_PROFILE,
 } from "../data/mansi-content";
 
 export const meta = {
@@ -417,11 +418,18 @@ export default function Home() {
           }}
         >
           <div className="prompt-head-row">
-            <span className="prompt-label">
-              {currentDodge
-                ? `REJECT ATTEMPT #${dodgeCount}`
-                : `MIDNIGHT MEMO · ${MANSI_PROFILE.chatTime}`}
-            </span>
+            <div className="prompt-author">
+              <img
+                src={ZAHEER_PROFILE.photoUrl}
+                alt={ZAHEER_PROFILE.name}
+                className="memo-avatar"
+              />
+              <span className="prompt-label">
+                {currentDodge
+                  ? `REJECT #${dodgeCount}`
+                  : `ZAHEER · ${MANSI_PROFILE.chatTime}`}
+              </span>
+            </div>
             <span className="prompt-live-dot" aria-hidden="true" />
           </div>
           <div className="prompt-rule" aria-hidden="true" />
@@ -456,7 +464,7 @@ export default function Home() {
               }, 80);
               if (Math.hypot(info.offset.x, info.offset.y) > 24) {
                 triggerBurst(info.point.x, info.point.y, 14);
-                showToast("Snaps right back, just like Zaheer's replies.");
+                showToast("Snaps right back. Just like my replies.");
               }
             }}
             whileHover={{ y: -3 }}
@@ -549,19 +557,24 @@ export default function Home() {
               <motion.button
                 ref={hireBtnRef}
                 type="button"
-                className={`btn btn--dark btn--md hero-cta${dodgeCount >= 3 && !hired ? " is-nudged" : ""}`}
+                className={`btn btn--dark btn--md hero-cta hero-cta--avatar${dodgeCount >= 3 && !hired ? " is-nudged" : ""}`}
                 onClick={(event) => handleHire(event.clientX, event.clientY)}
                 whileHover={{ y: -1.5 }}
                 whileTap={{ scale: 0.96 }}
               >
+                <img
+                  src={ZAHEER_PROFILE.photoUrl}
+                  alt=""
+                  className="btn-avatar"
+                  aria-hidden="true"
+                />
+                {hired ? "Open offer" : "Hire Zaheer"}
                 <Heart
-                  size={15}
+                  size={14}
                   fill="#e11d48"
                   color="#e11d48"
                   aria-hidden="true"
                 />
-                {hired ? "Open offer letter" : "Hire Zaheer"}
-                <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
               </motion.button>
 
               {!hired && !runawayPos && (
@@ -607,10 +620,10 @@ export default function Home() {
                   transition={{ duration: 0.2 }}
                 >
                   {hired
-                    ? "Officially hired · tap Play in the dock for a bonus round."
+                    ? "Hired. Try Play in the dock."
                     : currentDodge
-                      ? `${currentDodge.memo}`
-                      : "One arrow, two goals. Try hovering Reject."}
+                      ? currentDodge.memo
+                      : "12:09 am. Try clicking Reject."}
                 </motion.span>
               </AnimatePresence>
             </div>
@@ -618,7 +631,7 @@ export default function Home() {
         </section>
 
         <p className="hero-note">
-          Made live for{" "}
+          For{" "}
           <a
             href={MANSI_PROFILE.linkedinUrl}
             target="_blank"
@@ -627,7 +640,7 @@ export default function Home() {
           >
             {MANSI_PROFILE.name}
           </a>
-          . No &ldquo;we&apos;ll get back to you.&rdquo;
+          .
         </p>
       </main>
 
