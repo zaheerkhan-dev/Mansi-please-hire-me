@@ -55,7 +55,7 @@ export const PORTRAIT_TAPS: readonly string[] = [
 
 export const MEMO_NOTES: readonly string[] = [
   '1 arrow, 2 goals. No "we\'ll get back to you."',
-  "Try Reject. Drag your photo. Open Play below.",
+  "Try Reject. Tap your photo. Open Play below.",
   "Most guys send resumes. I built a site at 12am.",
 ];
 

@@ -66,6 +66,7 @@ export default function Home() {
 
   const [memoIndex, setMemoIndex] = useState(0);
   const [portraitTapCount, setPortraitTapCount] = useState(0);
+  const [canDragPortrait, setCanDragPortrait] = useState(false);
   const [savedNotes, setSavedNotes] = useState<MansiNote[]>(loadSavedNotes);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -88,6 +89,16 @@ export default function Home() {
     return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
+  }, []);
+
+  /* Enable drag-to-snap only on fine-pointer desktop so mobile scrolling is never hijacked. */
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const sync = () => setCanDragPortrait(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
   /* Close menu when clicking outside. */
@@ -146,14 +157,14 @@ export default function Home() {
     (pointerX?: number, pointerY?: number, prevRect?: DOMRect): Point => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const bw = prevRect?.width || 136;
-      const bh = prevRect?.height || 44;
+      const bw = Math.max(prevRect?.width || 136, 148);
+      const bh = Math.max(prevRect?.height || 44, 46);
       const hireRect = hireBtnRef.current?.getBoundingClientRect();
 
-      const minX = 18;
-      const maxX = Math.max(minX, vw - bw - 18);
-      const minY = 78;
-      const maxY = Math.max(minY, vh - bh - 96);
+      const minX = 16;
+      const maxX = Math.max(minX, vw - bw - 16);
+      const minY = 74;
+      const maxY = Math.max(minY, vh - bh - 92);
 
       let bestX = minX;
       let bestY = minY;
@@ -451,7 +462,7 @@ export default function Home() {
         <div className="portrait-stage">
           <motion.div
             className="portrait-card"
-            drag
+            drag={canDragPortrait}
             dragSnapToOrigin
             dragElastic={0.22}
             dragTransition={{ bounceStiffness: 340, bounceDamping: 22 }}
@@ -467,7 +478,8 @@ export default function Home() {
                 showToast("Snaps right back. Just like my replies.");
               }
             }}
-            whileHover={{ y: -3 }}
+            whileHover={canDragPortrait ? { y: -3 } : undefined}
+            whileTap={{ scale: 0.98 }}
             whileDrag={{ scale: 1.03, rotate: -1.5, cursor: "grabbing" }}
             initial={{ opacity: 0, y: 18, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -492,11 +504,13 @@ export default function Home() {
                   HIRED
                 </motion.span>
               )}
-              <span className="portrait-hint">Drag or tap</span>
+              <span className="portrait-hint">
+                {canDragPortrait ? "Drag or tap" : "Tap ♥"}
+              </span>
             </div>
 
             <div className="portrait-meta">
-              <div>
+              <div className="portrait-meta-copy">
                 <div className="portrait-name">{MANSI_PROFILE.name}</div>
                 <div className="portrait-role">{MANSI_PROFILE.role}</div>
               </div>
@@ -624,7 +638,7 @@ export default function Home() {
                     ? "Hired. Try Play in the dock."
                     : currentDodge
                       ? currentDodge.memo
-                      : "12:09 am. Try clicking Reject."}
+                      : "12:09 am. Try Reject."}
                 </motion.span>
               </AnimatePresence>
             </div>

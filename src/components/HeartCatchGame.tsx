@@ -86,7 +86,7 @@ export function HeartCatchGame({
       return {
         id,
         kind,
-        x: kind === "ghost" ? 18 + Math.random() * 58 : 12 + Math.random() * 76,
+        x: kind === "ghost" ? 26 + Math.random() * 48 : 14 + Math.random() * 72,
         y: 106,
         speed:
           kind === "zaheer"
@@ -250,7 +250,9 @@ export function HeartCatchGame({
           {!won &&
             items.map((item) => {
               const offsetX = Math.sin(item.swayPhase) * item.swayAmp;
-              const leftPct = Math.min(86, Math.max(10, item.x + offsetX));
+              const minLeft = item.kind === "ghost" ? 24 : 12;
+              const maxLeft = item.kind === "ghost" ? 76 : 88;
+              const leftPct = Math.min(maxLeft, Math.max(minLeft, item.x + offsetX));
 
               return (
                 <button
