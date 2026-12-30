@@ -182,6 +182,23 @@ svg {
   color: #fff;
 }
 
+.btn--reject {
+  border-color: rgba(225, 29, 72, 0.32);
+  background: #fff5f6;
+  color: #be123c;
+  box-shadow: 0 1px 2px rgba(225, 29, 72, 0.06);
+}
+
+.btn--reject:hover:not(:disabled) {
+  border-color: rgba(225, 29, 72, 0.52);
+  background: #ffe9ec;
+  color: #9f1239;
+}
+
+.btn--reject svg {
+  opacity: 0.8;
+}
+
 .btn--sm {
   height: 33px;
   padding: 0 14px 0 16px;

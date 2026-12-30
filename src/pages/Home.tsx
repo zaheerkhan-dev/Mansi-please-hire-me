@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Heart, Plus } from "lucide-react";
+import { ArrowUpRight, Heart, Plus, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { AcceptedOverlay } from "../components/AcceptedOverlay";
 import { HeartCanvas, type HeartCanvasHandle } from "../components/HeartCanvas";
@@ -581,7 +581,7 @@ export default function Home() {
                 <button
                   ref={rejectStaticRef}
                   type="button"
-                  className="btn btn--outline btn--md"
+                  className="btn btn--reject btn--md"
                   onPointerEnter={(event) => {
                     if (
                       event.pointerType === "mouse" ||
@@ -599,6 +599,7 @@ export default function Home() {
                     dodgeReject(event.clientX, event.clientY);
                   }}
                 >
+                  <X size={14} strokeWidth={2} aria-hidden="true" />
                   Reject
                 </button>
               )}
@@ -649,7 +650,7 @@ export default function Home() {
         <motion.button
           ref={rejectRunawayRef}
           type="button"
-          className="btn btn--outline btn--md reject-runaway"
+          className="btn btn--reject btn--md reject-runaway"
           initial={{
             left: runawayOrigin?.x ?? runawayPos.x,
             top: runawayOrigin?.y ?? runawayPos.y,
@@ -683,6 +684,7 @@ export default function Home() {
             dodgeReject(event.clientX, event.clientY);
           }}
         >
+          <X size={14} strokeWidth={2} aria-hidden="true" />
           {currentDodge?.label ?? "Reject"}
         </motion.button>
       )}
