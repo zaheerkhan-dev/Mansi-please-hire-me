@@ -148,54 +148,80 @@ export default function Home() {
     (pointerX?: number, pointerY?: number, prevRect?: DOMRect): Point => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const bw = Math.max(prevRect?.width || 136, 148);
+      const bw = Math.max(prevRect?.width || 132, 140);
       const bh = Math.max(prevRect?.height || 44, 46);
       const hireRect = hireBtnRef.current?.getBoundingClientRect();
       const headlineRect = headlineRef.current?.getBoundingClientRect();
 
-      const minX = 16;
-      const maxX = Math.max(minX, vw - bw - 16);
-      const minY = 74;
+      const minX = 18;
+      const maxX = Math.max(minX, vw - bw - 18);
+      const minY = 76;
       const maxY = Math.max(minY, vh - bh - 92);
 
-      let bestX = minX;
-      let bestY = minY;
-      let bestScore = -1;
+      const curX = prevRect ? prevRect.left : (hireRect ? hireRect.right + 16 : vw * 0.4);
+      const curY = prevRect ? prevRect.top : (hireRect ? hireRect.top : vh * 0.5);
+      const anchorX = hireRect ? hireRect.right + 56 : curX;
+      const anchorY = hireRect ? hireRect.top : curY;
 
-      for (let i = 0; i < 48; i += 1) {
-        const cx = minX + Math.random() * (maxX - minX);
-        const cy = minY + Math.random() * (maxY - minY);
+      const isMobile = vw <= 900;
+      const minHop = isMobile ? 86 : 108;
+      const maxHop = isMobile ? 168 : 210;
+      const idealHop = isMobile ? 124 : 155;
+      const maxAnchorRadius = isMobile ? 220 : 300;
+
+      let bestX = curX;
+      let bestY = curY;
+      let bestScore = -Infinity;
+
+      // Sample gentle local angles around the current position first so the eye never loses it
+      for (let i = 0; i < 64; i += 1) {
+        const angle = (Math.PI * 2 * i) / 48 + Math.random() * 0.25;
+        const radius =
+          i < 48
+            ? minHop + Math.random() * (maxHop - minHop)
+            : maxHop + Math.random() * 80;
+
+        const rawX = curX + Math.cos(angle) * radius;
+        const rawY = curY + Math.sin(angle) * radius;
+        const cx = Math.min(maxX, Math.max(minX, rawX));
+        const cy = Math.min(maxY, Math.max(minY, rawY));
 
         if (hireRect) {
           const overlapsHire =
-            cx < hireRect.right + 22 &&
-            cx + bw > hireRect.left - 22 &&
-            cy < hireRect.bottom + 22 &&
-            cy + bh > hireRect.top - 22;
+            cx < hireRect.right + 18 &&
+            cx + bw > hireRect.left - 18 &&
+            cy < hireRect.bottom + 18 &&
+            cy + bh > hireRect.top - 18;
           if (overlapsHire) continue;
         }
 
-        const overlapsHeadline = headlineRect
-          ? cx < headlineRect.right + 12 &&
-            cx + bw > headlineRect.left - 12 &&
-            cy < headlineRect.bottom + 12 &&
-            cy + bh > headlineRect.top - 12
-          : false;
-
         const centerX = cx + bw / 2;
         const centerY = cy + bh / 2;
+        const distPrev = Math.hypot(cx - curX, cy - curY);
         const distPointer =
           typeof pointerX === "number" && typeof pointerY === "number"
             ? Math.hypot(centerX - pointerX, centerY - pointerY)
-            : 220;
-        const distPrev = prevRect
-          ? Math.hypot(cx - prevRect.left, cy - prevRect.top)
-          : 180;
+            : 140;
 
-        const score =
-          Math.min(distPointer, 300) +
-          Math.min(distPrev, 220) -
-          (overlapsHeadline ? 380 : 0);
+        // Must move cleanly clear of the pointer so it stays unclickable
+        if (distPrev < 78 || distPointer < 88) continue;
+
+        const overlapsHeadline = headlineRect
+          ? cx < headlineRect.right + 10 &&
+            cx + bw > headlineRect.left - 10 &&
+            cy < headlineRect.bottom + 10 &&
+            cy + bh > headlineRect.top - 10
+          : false;
+
+        const distAnchor = Math.hypot(cx - anchorX, cy - anchorY);
+
+        // Reward smooth ideal-distance hops close to the CTA neighborhood
+        const hopPenalty = Math.abs(distPrev - idealHop) * 1.4;
+        const anchorPenalty = Math.max(0, distAnchor - maxAnchorRadius) * 1.2;
+        const pointerBonus = Math.min(distPointer, 175) * 0.7;
+        const headlinePenalty = overlapsHeadline ? 320 : 0;
+
+        const score = 300 + pointerBonus - hopPenalty - anchorPenalty - headlinePenalty;
         if (score > bestScore) {
           bestScore = score;
           bestX = cx;
@@ -211,7 +237,7 @@ export default function Home() {
   const dodgeReject = useCallback(
     (pointerX?: number, pointerY?: number) => {
       const now = Date.now();
-      if (now - lastDodgeAtRef.current < 120) return;
+      if (now - lastDodgeAtRef.current < 220) return;
       lastDodgeAtRef.current = now;
 
       const activeNode = runawayPos
@@ -662,7 +688,7 @@ export default function Home() {
         </p>
       </main>
 
-      {/* Runaway Reject button floating smoothly via damped spring physics */}
+      {/* Runaway Reject button floating smoothly via damped magnetic spring */}
       {showRunawayButton && runawayPos && (
         <motion.button
           ref={rejectRunawayRef}
@@ -672,17 +698,19 @@ export default function Home() {
             left: runawayOrigin?.x ?? runawayPos.x,
             top: runawayOrigin?.y ?? runawayPos.y,
             scale: 1,
+            rotate: 0,
           }}
           animate={{
             left: runawayPos.x,
             top: runawayPos.y,
             scale: rejectScale,
+            rotate: dodgeCount % 2 === 0 ? -2 : 2,
           }}
           transition={{
             type: "spring",
-            stiffness: 420,
-            damping: 26,
-            mass: 0.72,
+            stiffness: 185,
+            damping: 22,
+            mass: 0.95,
           }}
           onPointerEnter={(event) => {
             if (
