@@ -197,9 +197,14 @@ export function HeartCatchGame({
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
     >
       <header className="writer-head">
-        <span className="logo">
-          play<span className="logo-dot">.</span>
-        </span>
+        <button
+          type="button"
+          className="logo logo--btn"
+          aria-label="Back to homepage"
+          onClick={onClose}
+        >
+          hire<span className="logo-dot">.</span>
+        </button>
         <div className="accepted-head-actions">
           <button
             type="button"

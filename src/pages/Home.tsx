@@ -66,11 +66,12 @@ export default function Home() {
 
   const [memoIndex, setMemoIndex] = useState(0);
   const [portraitTapCount, setPortraitTapCount] = useState(0);
-  const [canDragPortrait, setCanDragPortrait] = useState(false);
   const [savedNotes, setSavedNotes] = useState<MansiNote[]>(loadSavedNotes);
   const [toast, setToast] = useState<string | null>(null);
 
   const menuRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
   const hireBtnRef = useRef<HTMLButtonElement>(null);
   const rejectStaticRef = useRef<HTMLButtonElement>(null);
   const rejectRunawayRef = useRef<HTMLButtonElement>(null);
@@ -89,16 +90,6 @@ export default function Home() {
     return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
-  }, []);
-
-  /* Enable drag-to-snap only on fine-pointer desktop so mobile scrolling is never hijacked. */
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const sync = () => setCanDragPortrait(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
   }, []);
 
   /* Close menu when clicking outside. */
@@ -160,6 +151,7 @@ export default function Home() {
       const bw = Math.max(prevRect?.width || 136, 148);
       const bh = Math.max(prevRect?.height || 44, 46);
       const hireRect = hireBtnRef.current?.getBoundingClientRect();
+      const headlineRect = headlineRef.current?.getBoundingClientRect();
 
       const minX = 16;
       const maxX = Math.max(minX, vw - bw - 16);
@@ -170,7 +162,7 @@ export default function Home() {
       let bestY = minY;
       let bestScore = -1;
 
-      for (let i = 0; i < 36; i += 1) {
+      for (let i = 0; i < 48; i += 1) {
         const cx = minX + Math.random() * (maxX - minX);
         const cy = minY + Math.random() * (maxY - minY);
 
@@ -183,6 +175,13 @@ export default function Home() {
           if (overlapsHire) continue;
         }
 
+        const overlapsHeadline = headlineRect
+          ? cx < headlineRect.right + 12 &&
+            cx + bw > headlineRect.left - 12 &&
+            cy < headlineRect.bottom + 12 &&
+            cy + bh > headlineRect.top - 12
+          : false;
+
         const centerX = cx + bw / 2;
         const centerY = cy + bh / 2;
         const distPointer =
@@ -193,7 +192,10 @@ export default function Home() {
           ? Math.hypot(cx - prevRect.left, cy - prevRect.top)
           : 180;
 
-        const score = Math.min(distPointer, 300) + Math.min(distPrev, 220);
+        const score =
+          Math.min(distPointer, 300) +
+          Math.min(distPrev, 220) -
+          (overlapsHeadline ? 380 : 0);
         if (score > bestScore) {
           bestScore = score;
           bestX = cx;
@@ -316,18 +318,22 @@ export default function Home() {
 
       {/* Top bar */}
       <header className="topbar">
-        <a
-          className="logo"
-          href="#top"
+        <button
+          type="button"
+          className="logo logo--btn"
           aria-label="hire. home"
-          onClick={(event) => {
-            event.preventDefault();
+          onClick={() => {
             setMenuOpen(false);
             setPanel(null);
+            setHired(false);
+            setRunawayPos(null);
+            setRunawayOrigin(null);
+            setDodgeCount(0);
+            heroRef.current?.scrollTo({ top: 0, behavior: "smooth" });
           }}
         >
           hire<span className="logo-dot">.</span>
-        </a>
+        </button>
 
         <div className="menu-wrap" ref={menuRef}>
           <button
@@ -407,7 +413,7 @@ export default function Home() {
       </header>
 
       {/* Hero */}
-      <main className="hero" id="top">
+      <main className="hero" id="top" ref={heroRef}>
         {/* Bottom-left architectural memo card */}
         <aside
           className="prompt-card"
@@ -462,7 +468,7 @@ export default function Home() {
         <div className="portrait-stage">
           <motion.div
             className="portrait-card"
-            drag={canDragPortrait}
+            drag
             dragSnapToOrigin
             dragElastic={0.22}
             dragTransition={{ bounceStiffness: 340, bounceDamping: 22 }}
@@ -478,8 +484,7 @@ export default function Home() {
                 showToast("Snaps right back. Just like my replies.");
               }
             }}
-            whileHover={canDragPortrait ? { y: -3 } : undefined}
-            whileTap={{ scale: 0.98 }}
+            whileHover={{ y: -3 }}
             whileDrag={{ scale: 1.03, rotate: -1.5, cursor: "grabbing" }}
             initial={{ opacity: 0, y: 18, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -504,9 +509,7 @@ export default function Home() {
                   HIRED
                 </motion.span>
               )}
-              <span className="portrait-hint">
-                {canDragPortrait ? "Drag or tap" : "Tap ♥"}
-              </span>
+              <span className="portrait-hint">Drag or tap</span>
             </div>
 
             <div className="portrait-meta">
@@ -531,7 +534,7 @@ export default function Home() {
 
         {/* Left-center editorial headline + playable CTA row */}
         <section className="hero-copy" aria-labelledby="hero-title">
-          <h1 className="headline" id="hero-title">
+          <h1 className="headline" id="hero-title" ref={headlineRef}>
             <motion.span
               className="headline-line"
               initial={{ opacity: 0, y: 14 }}

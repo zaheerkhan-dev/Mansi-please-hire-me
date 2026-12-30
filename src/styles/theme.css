@@ -385,6 +385,21 @@ svg {
   color: var(--ink);
 }
 
+.logo--btn {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s var(--ease-out);
+}
+
+.logo--btn:hover {
+  opacity: 0.72;
+}
+
+.logo--btn:active {
+  transform: scale(0.96);
+}
+
 .menu-wrap {
   position: relative;
 }
@@ -470,21 +485,21 @@ svg {
 
 .hero-copy {
   position: absolute;
-  top: calc(var(--line-top) + 10px);
-  left: var(--rail-l);
+  top: calc(var(--line-top) + 22px);
+  left: calc(var(--rail-l) + 24px);
   z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  height: calc(var(--line-bottom) - var(--line-top) - 16px);
+  height: calc(var(--line-bottom) - var(--line-top) - 42px);
   max-width: 48vw;
 }
 
 .headline {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(54px, min(6.2vw, 10.6vh), 102px);
+  font-size: calc(clamp(54px, min(6.2vw, 10.6vh), 102px) * 0.96);
   font-weight: 700;
   line-height: 0.89;
   letter-spacing: -0.052em;
@@ -504,7 +519,7 @@ svg {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 11px;
+  gap: 12px;
 }
 
 .cta-row {
@@ -1690,11 +1705,11 @@ svg {
   .hero {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: calc(var(--line-top) + 14px) 18px
-      calc(var(--dock-h) + var(--dock-gap) + 22px);
+    padding: calc(var(--line-top) + 20px) max(18px, calc(var(--rail-r) + 8px))
+      calc(var(--dock-h) + var(--dock-gap) + 24px) calc(var(--rail-l) + 16px);
   }
 
   .hero-copy {
@@ -1706,7 +1721,7 @@ svg {
   }
 
   .headline {
-    font-size: clamp(38px, 11.4vw, 62px);
+    font-size: calc(clamp(38px, 11.4vw, 62px) * 0.94);
     line-height: 0.91;
     letter-spacing: -0.052em;
   }
@@ -1717,7 +1732,7 @@ svg {
 
   .hero-actions-wrap {
     width: 100%;
-    gap: 9px;
+    gap: 12px;
   }
 
   .cta-row {
@@ -1729,52 +1744,50 @@ svg {
     max-width: calc(100vw - 32px);
   }
 
-  /* Horizontal editorial portrait card on mobile so everything sits cleanly above the fold */
+  /* Keep the original vertical draggable portrait card on mobile */
   .portrait-stage {
     position: static;
     transform: none;
     order: 2;
     width: 100%;
+    display: flex;
+    justify-content: flex-start;
   }
 
   .portrait-card {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    padding: 9px 12px 9px 9px;
-    cursor: pointer;
-    touch-action: manipulation;
+    display: block;
+    width: min(260px, 100%);
+    padding: 10px 10px 12px;
+    cursor: grab;
+    touch-action: none;
     box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.04),
-      0 12px 26px -18px rgba(0, 0, 0, 0.24);
+      0 2px 4px rgba(0, 0, 0, 0.04),
+      0 20px 42px -24px rgba(0, 0, 0, 0.26);
   }
 
   .portrait-frame {
-    width: 88px;
-    height: 92px;
-    flex: 0 0 88px;
-    aspect-ratio: auto;
+    width: 100%;
+    height: auto;
+    flex: none;
+    aspect-ratio: 4 / 4.35;
   }
 
   .portrait-hint {
-    right: 5px;
-    bottom: 5px;
-    padding: 2px 6px;
-    font-size: 8.5px;
+    right: 9px;
+    bottom: 9px;
+    padding: 4px 8px;
+    font-size: 9.5px;
   }
 
   .portrait-stamp {
-    top: 5px;
-    right: 5px;
-    padding: 2px 6px;
-    font-size: 8.5px;
+    top: 10px;
+    right: 10px;
+    padding: 4px 10px;
+    font-size: 10px;
   }
 
   .portrait-meta {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 0;
+    padding: 11px 2px 1px;
     gap: 10px;
   }
 
@@ -1783,7 +1796,7 @@ svg {
   }
 
   .portrait-name {
-    font-size: 16px;
+    font-size: 15.5px;
   }
 
   .portrait-role {
@@ -1792,10 +1805,10 @@ svg {
   }
 
   .portrait-link {
-    min-height: 36px;
-    height: 36px;
-    padding: 0 12px;
-    font-size: 12px;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 11px;
+    font-size: 11.5px;
     flex-shrink: 0;
   }
 
