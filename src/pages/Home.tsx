@@ -1,54 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Plus, Trash2, X } from "lucide-react";
-import { motion } from "motion/react";
+import { ArrowUpRight, Heart, Plus } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { AcceptedOverlay } from "../components/AcceptedOverlay";
+import { HeartCanvas, type HeartCanvasHandle } from "../components/HeartCanvas";
+import { HeartCatchGame } from "../components/HeartCatchGame";
+import { NotesDrawer, type MansiNote } from "../components/NotesDrawer";
+import { ScorecardModal } from "../components/ScorecardModal";
+import {
+  DODGE_STAGES,
+  MANSI_PROFILE,
+  MEMO_NOTES,
+  PORTRAIT_TAPS,
+} from "../data/mansi-content";
 
-const ILLUSTRATION_URL =
-  "/api/studio/media/prj_01M9VKMWGRAK8ZC8NN1CZ5B90G/med_01M9VKZDHGYM65JD5V8G0X68YZ";
-
-const PROMPTS = [
-  "What happened today that you would normally skip over?",
-  "Describe the room you are in right now, in five sentences.",
-  "What have you been putting off, and why?",
-  "Write about a conversation you still remember.",
-];
-
-/* One prompt per day, so "Today's prompt" on the card is literally true. */
-function todaysPromptIndex(): number {
-  const now = new Date();
-  const startOfYear = new Date(now.getFullYear(), 0, 0);
-  const dayOfYear = Math.floor(
-    (now.getTime() - startOfYear.getTime()) / 86_400_000,
-  );
-  return dayOfYear % PROMPTS.length;
-}
-
-const STORAGE_KEY = "blank.drafts.v1";
-
-type Panel = "write" | "prompts" | "archive" | null;
-
-type Draft = {
-  id: string;
-  prompt: string;
-  body: string;
-  createdAt: number;
-  updatedAt: number;
+export const meta = {
+  title: "Hi Mansi · Please Hire Zaheer",
+  description:
+    "One arrow, two goals. Final midnight HR decision portal built live for Mansi Dixit.",
 };
 
-function loadDrafts(): Draft[] {
+const STORAGE_KEY = "mansi.hire.notes.v1";
+
+type Panel = "accepted" | "play" | "scorecard" | "notes" | null;
+
+type Point = { x: number; y: number };
+
+function loadSavedNotes(): MansiNote[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is Draft => {
+    return parsed.filter((item): item is MansiNote => {
       if (!item || typeof item !== "object") return false;
-      const draft = item as Partial<Draft>;
+      const entry = item as Partial<MansiNote>;
       return (
-        typeof draft.id === "string" &&
-        typeof draft.prompt === "string" &&
-        typeof draft.body === "string" &&
-        typeof draft.updatedAt === "number"
+        typeof entry.id === "string" &&
+        typeof entry.body === "string" &&
+        typeof entry.createdAt === "number"
       );
     });
   } catch {
@@ -56,58 +46,50 @@ function loadDrafts(): Draft[] {
   }
 }
 
-function makeId(): string {
+function makeNoteId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
-  return `draft-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
-function countWords(text: string): number {
-  const trimmed = text.trim();
-  return trimmed ? trimmed.split(/\s+/).length : 0;
-}
-
-function formatDate(timestamp: number): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "2-digit",
-  })
-    .format(new Date(timestamp))
-    .toUpperCase();
+  return `note-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
-  const [todayIndex] = useState(todaysPromptIndex);
-  const [drafts, setDrafts] = useState<Draft[]>(loadDrafts);
+  const [hired, setHired] = useState(false);
+  const [heartsSent, setHeartsSent] = useState(1);
 
-  const [writerPrompt, setWriterPrompt] = useState(PROMPTS[todayIndex]);
-  const [draftText, setDraftText] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [dodgeCount, setDodgeCount] = useState(0);
+  const [runawayOrigin, setRunawayOrigin] = useState<Point | null>(null);
+  const [runawayPos, setRunawayPos] = useState<Point | null>(null);
 
+  const [memoIndex, setMemoIndex] = useState(0);
+  const [portraitTapCount, setPortraitTapCount] = useState(0);
+  const [savedNotes, setSavedNotes] = useState<MansiNote[]>(loadSavedNotes);
   const [toast, setToast] = useState<string | null>(null);
 
   const menuRef = useRef<HTMLDivElement>(null);
-  const toastTimer = useRef<number | null>(null);
-
-  const activePrompt = PROMPTS[todayIndex];
-  const wordCount = countWords(draftText);
+  const hireBtnRef = useRef<HTMLButtonElement>(null);
+  const rejectStaticRef = useRef<HTMLButtonElement>(null);
+  const rejectRunawayRef = useRef<HTMLButtonElement>(null);
+  const heartCanvasRef = useRef<HeartCanvasHandle>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const lastDodgeAtRef = useRef(0);
+  const isDraggingPortraitRef = useRef(false);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2800);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
   }, []);
 
   useEffect(() => {
     return () => {
-      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
 
-  /* Close the menu when clicking anywhere outside it. */
+  /* Close menu when clicking outside. */
   useEffect(() => {
     if (!menuOpen) return;
     const handlePointerDown = (event: MouseEvent) => {
@@ -119,119 +101,11 @@ export default function Home() {
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, [menuOpen]);
 
-  /* Lock page scroll while a panel is open. */
-  useEffect(() => {
-    if (!panel) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [panel]);
-
-  const commitDraft = useCallback(
-    (body: string, prompt: string, id: string | null) => {
-      const clean = body.trim();
-      if (!clean) return;
-      const now = Date.now();
-      const exists = Boolean(id && drafts.some((draft) => draft.id === id));
-      const next: Draft[] = exists
-        ? drafts.map((draft) =>
-            draft.id === id
-              ? { ...draft, body: clean, prompt, updatedAt: now }
-              : draft,
-          )
-        : [
-            {
-              id: makeId(),
-              prompt,
-              body: clean,
-              createdAt: now,
-              updatedAt: now,
-            },
-            ...drafts,
-          ];
-
-      setDrafts(next);
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        /* Storage can be unavailable in private mode — keep the in-memory copy. */
-      }
-    },
-    [drafts],
-  );
-
-  const openWriter = useCallback(
-    (options?: { prompt?: string; draft?: Draft }) => {
-      setMenuOpen(false);
-      if (options?.draft) {
-        setEditingId(options.draft.id);
-        setWriterPrompt(options.draft.prompt);
-        setDraftText(options.draft.body);
-      } else {
-        setEditingId(null);
-        setWriterPrompt(options?.prompt ?? activePrompt);
-        setDraftText("");
-      }
-      setPanel("write");
-    },
-    [activePrompt],
-  );
-
-  const closeWriter = useCallback(() => {
-    const clean = draftText.trim();
-    const existing = editingId
-      ? drafts.find((draft) => draft.id === editingId)
-      : undefined;
-    const changed = existing
-      ? existing.body !== clean || existing.prompt !== writerPrompt
-      : clean.length > 0;
-
-    if (clean && changed) {
-      commitDraft(clean, writerPrompt, editingId);
-    }
-    setPanel(null);
-  }, [commitDraft, draftText, drafts, editingId, writerPrompt]);
-
-  const handleSave = () => {
-    const clean = draftText.trim();
-    if (!clean) {
-      setPanel(null);
-      return;
-    }
-    commitDraft(clean, writerPrompt, editingId);
-    setPanel(null);
-    showToast(editingId ? "Draft updated." : "Draft saved.");
-  };
-
-  const openPanel = (next: Exclude<Panel, null>) => {
-    setMenuOpen(false);
-    setPanel(next);
-  };
-
-  const handlePromptSelect = (index: number) => {
-    openWriter({ prompt: PROMPTS[index] });
-  };
-
-  const removeDraft = (id: string) => {
-    const next = drafts.filter((draft) => draft.id !== id);
-    setDrafts(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      /* Ignore storage failures. */
-    }
-    showToast("Draft deleted.");
-  };
-
-  /* Escape closes the topmost layer. */
+  /* Escape closes top layer. */
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (panel === "write") {
-        closeWriter();
-      } else if (panel) {
+      if (panel) {
         setPanel(null);
       } else if (menuOpen) {
         setMenuOpen(false);
@@ -239,10 +113,183 @@ export default function Home() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [closeWriter, menuOpen, panel]);
+  }, [menuOpen, panel]);
+
+  /* Keep runaway Reject button inside viewport on resize. */
+  useEffect(() => {
+    if (!runawayPos) return;
+    const handleResize = () => {
+      setRunawayPos((prev) => {
+        if (!prev) return prev;
+        const bw = rejectRunawayRef.current?.offsetWidth ?? 132;
+        const bh = rejectRunawayRef.current?.offsetHeight ?? 44;
+        return {
+          x: Math.min(Math.max(16, prev.x), Math.max(16, window.innerWidth - bw - 16)),
+          y: Math.min(Math.max(76, prev.y), Math.max(76, window.innerHeight - bh - 92)),
+        };
+      });
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [runawayPos]);
+
+  const triggerBurst = useCallback((x: number, y: number, count = 20) => {
+    heartCanvasRef.current?.burst(x, y, count);
+  }, []);
+
+  const triggerShower = useCallback(() => {
+    heartCanvasRef.current?.shower();
+  }, []);
+
+  const pickSafeRejectSpot = useCallback(
+    (pointerX?: number, pointerY?: number, prevRect?: DOMRect): Point => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const bw = prevRect?.width || 136;
+      const bh = prevRect?.height || 44;
+      const hireRect = hireBtnRef.current?.getBoundingClientRect();
+
+      const minX = 18;
+      const maxX = Math.max(minX, vw - bw - 18);
+      const minY = 78;
+      const maxY = Math.max(minY, vh - bh - 96);
+
+      let bestX = minX;
+      let bestY = minY;
+      let bestScore = -1;
+
+      for (let i = 0; i < 36; i += 1) {
+        const cx = minX + Math.random() * (maxX - minX);
+        const cy = minY + Math.random() * (maxY - minY);
+
+        if (hireRect) {
+          const overlapsHire =
+            cx < hireRect.right + 22 &&
+            cx + bw > hireRect.left - 22 &&
+            cy < hireRect.bottom + 22 &&
+            cy + bh > hireRect.top - 22;
+          if (overlapsHire) continue;
+        }
+
+        const centerX = cx + bw / 2;
+        const centerY = cy + bh / 2;
+        const distPointer =
+          typeof pointerX === "number" && typeof pointerY === "number"
+            ? Math.hypot(centerX - pointerX, centerY - pointerY)
+            : 220;
+        const distPrev = prevRect
+          ? Math.hypot(cx - prevRect.left, cy - prevRect.top)
+          : 180;
+
+        const score = Math.min(distPointer, 300) + Math.min(distPrev, 220);
+        if (score > bestScore) {
+          bestScore = score;
+          bestX = cx;
+          bestY = cy;
+        }
+      }
+
+      return { x: Math.round(bestX), y: Math.round(bestY) };
+    },
+    [],
+  );
+
+  const dodgeReject = useCallback(
+    (pointerX?: number, pointerY?: number) => {
+      const now = Date.now();
+      if (now - lastDodgeAtRef.current < 120) return;
+      lastDodgeAtRef.current = now;
+
+      const activeNode = runawayPos
+        ? rejectRunawayRef.current
+        : rejectStaticRef.current;
+      const rect = activeNode?.getBoundingClientRect();
+
+      if (!runawayPos && rect) {
+        setRunawayOrigin({ x: rect.left, y: rect.top });
+      }
+
+      const nextSpot = pickSafeRejectSpot(pointerX, pointerY, rect);
+      setRunawayPos(nextSpot);
+      setDodgeCount((prev) => prev + 1);
+    },
+    [pickSafeRejectSpot, runawayPos],
+  );
+
+  const handleHire = useCallback(
+    (originX?: number, originY?: number) => {
+      setMenuOpen(false);
+      setHired(true);
+      setPanel("accepted");
+      if (typeof originX === "number" && typeof originY === "number") {
+        triggerBurst(originX, originY, 34);
+      }
+      triggerShower();
+    },
+    [triggerBurst, triggerShower],
+  );
+
+  const handleSendHeart = useCallback(
+    (x: number, y: number) => {
+      setHeartsSent((prev) => prev + 1);
+      triggerBurst(x, y, 22);
+    },
+    [triggerBurst],
+  );
+
+  const handlePortraitTap = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (isDraggingPortraitRef.current) return;
+    triggerBurst(event.clientX, event.clientY, 16);
+    const nextCount = portraitTapCount + 1;
+    setPortraitTapCount(nextCount);
+    const line = PORTRAIT_TAPS[(nextCount - 1) % PORTRAIT_TAPS.length];
+    showToast(line);
+  };
+
+  const handleAddNote = useCallback(
+    (body: string) => {
+      const next: MansiNote[] = [
+        { id: makeNoteId(), body, createdAt: Date.now() },
+        ...savedNotes,
+      ];
+      setSavedNotes(next);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* Ignore private-mode storage limits. */
+      }
+      showToast("Note saved for Zaheer.");
+    },
+    [savedNotes, showToast],
+  );
+
+  const handleDeleteNote = useCallback(
+    (id: string) => {
+      const next = savedNotes.filter((entry) => entry.id !== id);
+      setSavedNotes(next);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* Ignore storage limits. */
+      }
+      showToast("Note removed.");
+    },
+    [savedNotes, showToast],
+  );
+
+  const currentDodge =
+    dodgeCount > 0
+      ? DODGE_STAGES[Math.min(dodgeCount - 1, DODGE_STAGES.length - 1)]
+      : null;
+
+  const activeMemo = currentDodge ? currentDodge.memo : MEMO_NOTES[memoIndex];
+  const rejectScale = Math.max(0.84, 1 - dodgeCount * 0.022);
+  const showRunawayButton = Boolean(runawayPos) && !hired && panel === null;
 
   return (
     <div className="site">
+      <HeartCanvas ref={heartCanvasRef} />
+
       {/* Drafting grid */}
       <div className="grid-layer" aria-hidden="true">
         <span className="grid-line grid-line--v1" />
@@ -260,14 +307,14 @@ export default function Home() {
         <a
           className="logo"
           href="#top"
-          aria-label="blank. home"
+          aria-label="hire. home"
           onClick={(event) => {
             event.preventDefault();
             setMenuOpen(false);
             setPanel(null);
           }}
         >
-          blank.
+          hire<span className="logo-dot">.</span>
         </a>
 
         <div className="menu-wrap" ref={menuRef}>
@@ -289,29 +336,59 @@ export default function Home() {
                 type="button"
                 className="menu-item"
                 role="menuitem"
-                onClick={() => openWriter()}
+                onClick={() => handleHire()}
               >
-                New draft
+                <span>{hired ? "View offer letter" : "Hire Zaheer"}</span>
+                {hired && <span className="menu-item-pill">Hired</span>}
               </button>
               <button
                 type="button"
                 className="menu-item"
                 role="menuitem"
-                onClick={() => openPanel("prompts")}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setPanel("play");
+                }}
               >
-                Writing prompts
+                <span>Play mini-game</span>
+                <span className="menu-item-count">10♥</span>
               </button>
               <button
                 type="button"
                 className="menu-item"
                 role="menuitem"
-                onClick={() => openPanel("archive")}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setPanel("scorecard");
+                }}
               >
-                Saved drafts
-                {drafts.length > 0 && (
-                  <span className="menu-item-count">{drafts.length}</span>
-                )}
+                HR Scorecard
               </button>
+              <button
+                type="button"
+                className="menu-item"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setPanel("notes");
+                }}
+              >
+                <span>Nice notes</span>
+                <span className="menu-item-count">
+                  {6 + savedNotes.length}
+                </span>
+              </button>
+              <a
+                href={MANSI_PROFILE.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="menu-item"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+              >
+                <span>Mansi on LinkedIn</span>
+                <ArrowUpRight size={14} strokeWidth={1.7} aria-hidden="true" />
+              </a>
             </div>
           )}
         </div>
@@ -319,239 +396,357 @@ export default function Home() {
 
       {/* Hero */}
       <main className="hero" id="top">
-        <aside className="prompt-card" aria-label="Today's writing prompt">
-          <div className="prompt-label">Prompt of the day</div>
+        {/* Bottom-left architectural memo card */}
+        <aside
+          className="prompt-card"
+          aria-label="Midnight memo"
+          onClick={() => {
+            if (!currentDodge) {
+              setMemoIndex((prev) => (prev + 1) % MEMO_NOTES.length);
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              if (!currentDodge) {
+                setMemoIndex((prev) => (prev + 1) % MEMO_NOTES.length);
+              }
+            }
+          }}
+        >
+          <div className="prompt-head-row">
+            <span className="prompt-label">
+              {currentDodge
+                ? `REJECT ATTEMPT #${dodgeCount}`
+                : `MIDNIGHT MEMO · ${MANSI_PROFILE.chatTime}`}
+            </span>
+            <span className="prompt-live-dot" aria-hidden="true" />
+          </div>
           <div className="prompt-rule" aria-hidden="true" />
-          <p className="prompt-text">{activePrompt}</p>
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={activeMemo}
+              className="prompt-text"
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {activeMemo}
+            </motion.p>
+          </AnimatePresence>
         </aside>
 
-        <div className="illustration-wrap" aria-hidden="true">
-          <img
-            src={ILLUSTRATION_URL}
-            alt=""
-            draggable={false}
-            decoding="async"
-            fetchPriority="high"
-          />
+        {/* Right playable portrait stage for Mansi */}
+        <div className="portrait-stage">
+          <motion.div
+            className="portrait-card"
+            drag
+            dragSnapToOrigin
+            dragElastic={0.22}
+            dragTransition={{ bounceStiffness: 340, bounceDamping: 22 }}
+            onDragStart={() => {
+              isDraggingPortraitRef.current = true;
+            }}
+            onDragEnd={(_event, info) => {
+              window.setTimeout(() => {
+                isDraggingPortraitRef.current = false;
+              }, 80);
+              if (Math.hypot(info.offset.x, info.offset.y) > 24) {
+                triggerBurst(info.point.x, info.point.y, 14);
+                showToast("Snaps right back, just like Zaheer's replies.");
+              }
+            }}
+            whileHover={{ y: -3 }}
+            whileDrag={{ scale: 1.03, rotate: -1.5, cursor: "grabbing" }}
+            initial={{ opacity: 0, y: 18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            onClick={handlePortraitTap}
+          >
+            <div className="portrait-frame">
+              <img
+                src={MANSI_PROFILE.photoUrl}
+                alt={MANSI_PROFILE.name}
+                draggable={false}
+                decoding="async"
+                fetchPriority="high"
+              />
+              {hired && (
+                <motion.span
+                  className="portrait-stamp"
+                  initial={{ scale: 1.4, opacity: 0, rotate: -14 }}
+                  animate={{ scale: 1, opacity: 1, rotate: -7 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                >
+                  HIRED
+                </motion.span>
+              )}
+              <span className="portrait-hint">Drag or tap</span>
+            </div>
+
+            <div className="portrait-meta">
+              <div>
+                <div className="portrait-name">{MANSI_PROFILE.name}</div>
+                <div className="portrait-role">{MANSI_PROFILE.role}</div>
+              </div>
+              <a
+                href={MANSI_PROFILE.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="portrait-link"
+                aria-label="Open Mansi Dixit on LinkedIn"
+                onClick={(event) => event.stopPropagation()}
+              >
+                in
+                <ArrowUpRight size={12} strokeWidth={1.9} aria-hidden="true" />
+              </a>
+            </div>
+          </motion.div>
         </div>
 
+        {/* Left-center editorial headline + playable CTA row */}
         <section className="hero-copy" aria-labelledby="hero-title">
           <h1 className="headline" id="hero-title">
-            <span className="headline-line">A quiet</span>
-            <motion.span className="headline-line headline-line--indent" initial={{ opacity: 0, x: 28 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>place to</motion.span>
-            <motion.span className="headline-line" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>write.</motion.span>
+            <motion.span
+              className="headline-line"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+            >
+              Hi {MANSI_PROFILE.firstName},
+            </motion.span>
+            <motion.span
+              className="headline-line headline-line--indent"
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{
+                delay: 0.08,
+                duration: 0.55,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              please hire
+            </motion.span>
+            <motion.span
+              className="headline-line"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                delay: 0.16,
+                duration: 0.55,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              Zaheer<span className="rose-text">.</span>
+            </motion.span>
           </h1>
 
-          <button
-            type="button"
-            className="btn btn--dark btn--md hero-cta text-center"
-            onClick={() => openWriter()}
-          >
-            Start writing
-            <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
-          </button>
+          <div className="hero-actions-wrap">
+            <div className="cta-row">
+              <motion.button
+                ref={hireBtnRef}
+                type="button"
+                className={`btn btn--dark btn--md hero-cta${dodgeCount >= 3 && !hired ? " is-nudged" : ""}`}
+                onClick={(event) => handleHire(event.clientX, event.clientY)}
+                whileHover={{ y: -1.5 }}
+                whileTap={{ scale: 0.96 }}
+              >
+                <Heart
+                  size={15}
+                  fill="#e11d48"
+                  color="#e11d48"
+                  aria-hidden="true"
+                />
+                {hired ? "Open offer letter" : "Hire Zaheer"}
+                <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
+              </motion.button>
+
+              {!hired && !runawayPos && (
+                <button
+                  ref={rejectStaticRef}
+                  type="button"
+                  className="btn btn--outline btn--md"
+                  onPointerEnter={(event) => {
+                    if (
+                      event.pointerType === "mouse" ||
+                      event.pointerType === "pen"
+                    ) {
+                      dodgeReject(event.clientX, event.clientY);
+                    }
+                  }}
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    dodgeReject(event.clientX, event.clientY);
+                  }}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    dodgeReject(event.clientX, event.clientY);
+                  }}
+                >
+                  Reject
+                </button>
+              )}
+
+              {!hired && runawayPos && (
+                <span className="reject-ghost" aria-hidden="true">
+                  left the chat
+                </span>
+              )}
+            </div>
+
+            <div className="dodge-caption" aria-live="polite">
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={currentDodge ? currentDodge.label : "idle"}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  {hired
+                    ? "Officially hired · tap Play in the dock for a bonus round."
+                    : currentDodge
+                      ? `${currentDodge.memo}`
+                      : "One arrow, two goals. Try hovering Reject."}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+          </div>
         </section>
 
         <p className="hero-note">
-          No account needed. Your drafts are saved in this browser.
+          Made live for{" "}
+          <a
+            href={MANSI_PROFILE.linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hero-note-link"
+          >
+            {MANSI_PROFILE.name}
+          </a>
+          . No &ldquo;we&apos;ll get back to you.&rdquo;
         </p>
       </main>
 
-      {/* Bottom navigation */}
+      {/* Runaway Reject button floating smoothly via damped spring physics */}
+      {showRunawayButton && runawayPos && (
+        <motion.button
+          ref={rejectRunawayRef}
+          type="button"
+          className="btn btn--outline btn--md reject-runaway"
+          initial={{
+            left: runawayOrigin?.x ?? runawayPos.x,
+            top: runawayOrigin?.y ?? runawayPos.y,
+            scale: 1,
+          }}
+          animate={{
+            left: runawayPos.x,
+            top: runawayPos.y,
+            scale: rejectScale,
+          }}
+          transition={{
+            type: "spring",
+            stiffness: 420,
+            damping: 26,
+            mass: 0.72,
+          }}
+          onPointerEnter={(event) => {
+            if (
+              event.pointerType === "mouse" ||
+              event.pointerType === "pen"
+            ) {
+              dodgeReject(event.clientX, event.clientY);
+            }
+          }}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            dodgeReject(event.clientX, event.clientY);
+          }}
+          onClick={(event) => {
+            event.preventDefault();
+            dodgeReject(event.clientX, event.clientY);
+          }}
+        >
+          {currentDodge?.label ?? "Reject"}
+        </motion.button>
+      )}
+
+      {/* Bottom dock navigation */}
       <nav className="dock" aria-label="Primary">
-        <button type="button" className="dock-btn" onClick={() => openWriter()}>
-          Write
+        <button
+          type="button"
+          className="dock-btn"
+          onClick={() => handleHire()}
+        >
+          {hired ? "Offer" : "Hire"}
         </button>
         <span className="dock-dot" aria-hidden="true" />
-        <button type="button" className="dock-btn" onClick={() => openPanel("prompts")}>
-          Prompts
+        <button
+          type="button"
+          className="dock-btn"
+          onClick={() => setPanel("play")}
+        >
+          Play
         </button>
         <span className="dock-dot" aria-hidden="true" />
-        <button type="button" className="dock-btn" onClick={() => openPanel("archive")}>
-          Drafts
+        <button
+          type="button"
+          className="dock-btn"
+          onClick={() => setPanel("scorecard")}
+        >
+          Scorecard
+        </button>
+        <span className="dock-dot" aria-hidden="true" />
+        <button
+          type="button"
+          className="dock-btn"
+          onClick={() => setPanel("notes")}
+        >
+          Notes
         </button>
       </nav>
 
-      {/* Full-screen writer */}
-      {panel === "write" && (
-        <section className="writer" role="dialog" aria-modal="true" aria-label="Draft editor">
-          <header className="writer-head">
-            <span className="logo">blank.</span>
-            <button type="button" className="btn btn--outline btn--sm" onClick={closeWriter}>
-              Close
-              <X size={14} strokeWidth={1.7} aria-hidden="true" />
-            </button>
-          </header>
+      {/* Overlays with smooth AnimatePresence transitions */}
+      <AnimatePresence>
+        {panel === "accepted" && (
+          <AcceptedOverlay
+            dodgeCount={dodgeCount}
+            heartsSent={heartsSent}
+            onSendHeart={handleSendHeart}
+            onOpenGame={() => setPanel("play")}
+            onClose={() => setPanel(null)}
+          />
+        )}
 
-          <div className="writer-body">
-            <div className="writer-meta">
-              {editingId ? "Editing draft" : "New draft"}
-            </div>
-            <p className="writer-prompt">
-              <span className="writer-prompt-label">Prompt</span>
-              {writerPrompt}
-            </p>
-            <textarea
-              className="writer-textarea"
-              value={draftText}
-              onChange={(event) => setDraftText(event.target.value)}
-              placeholder="Start writing here…"
-              aria-label="Draft text"
-              spellCheck="true"
-              autoFocus
-            />
-          </div>
+        {panel === "play" && (
+          <HeartCatchGame
+            onBurst={triggerBurst}
+            onShower={triggerShower}
+            onHire={() => handleHire()}
+            onClose={() => setPanel(null)}
+          />
+        )}
 
-          <footer className="writer-foot">
-            <span className="writer-count" aria-live="polite">
-              {wordCount} {wordCount === 1 ? "word" : "words"}
-              <span className="writer-saved"> · Stored in this browser</span>
-            </span>
-            <div className="writer-actions">
-              <button type="button" className="btn btn--dark btn--md" onClick={handleSave}>
-                Save draft
-                <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
-              </button>
-            </div>
-          </footer>
-        </section>
-      )}
+        {panel === "scorecard" && (
+          <ScorecardModal
+            onHire={() => handleHire()}
+            onClose={() => setPanel(null)}
+          />
+        )}
 
-      {/* Prompts modal */}
-      {panel === "prompts" && (
-        <>
-          <div className="scrim" aria-hidden="true" onClick={() => setPanel(null)} />
-          <div className="modal-shell">
-            <section
-              className="modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="prompts-title"
-            >
-              <div className="modal-top">
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label="Close prompts"
-                  onClick={() => setPanel(null)}
-                  autoFocus
-                >
-                  <X size={15} strokeWidth={1.7} aria-hidden="true" />
-                </button>
-              </div>
-
-              <h2 className="modal-title" id="prompts-title">
-                Need a place to start?
-              </h2>
-              <p className="modal-sub">
-                Pick a prompt and write from there. You can stop whenever you like.
-              </p>
-
-              <div className="prompt-list">
-                {PROMPTS.map((prompt, index) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    className="prompt-option"
-                    onClick={() => handlePromptSelect(index)}
-                  >
-                    <span className="prompt-option-text">
-                      {prompt}
-                      {index === todayIndex && <span className="prompt-today">Today</span>}
-                    </span>
-                    <ArrowUpRight
-                      className="prompt-option-arrow"
-                      size={17}
-                      strokeWidth={1.6}
-                      aria-hidden="true"
-                    />
-                  </button>
-                ))}
-              </div>
-            </section>
-          </div>
-        </>
-      )}
-
-      {/* Saved drafts drawer */}
-      {panel === "archive" && (
-        <>
-          <div className="scrim" aria-hidden="true" onClick={() => setPanel(null)} />
-          <aside
-            className="drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="archive-title"
-          >
-            <header className="drawer-head">
-              <div>
-                <span className="eyebrow">Saved in this browser</span>
-                <h2 className="drawer-title" id="archive-title" style={{ marginTop: 8 }}>
-                  Drafts
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Close drafts"
-                onClick={() => setPanel(null)}
-                autoFocus
-              >
-                <X size={15} strokeWidth={1.7} aria-hidden="true" />
-              </button>
-            </header>
-
-            <div className="drawer-body">
-              {drafts.length === 0 ? (
-                <div className="archive-empty">
-                  <p className="archive-empty-title">No drafts yet.</p>
-                  <p className="archive-empty-copy">
-                    Anything you save will show up here, ready to read again or keep
-                    writing.
-                  </p>
-                  <button
-                    type="button"
-                    className="btn btn--dark btn--md"
-                    onClick={() => openWriter()}
-                  >
-                    Start writing
-                    <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
-                  </button>
-                </div>
-              ) : (
-                <ul className="draft-list">
-                  {drafts.map((draft) => {
-                    const words = countWords(draft.body);
-                    return (
-                      <li className="draft-item" key={draft.id}>
-                        <button
-                          type="button"
-                          className="draft-open"
-                          onClick={() => openWriter({ draft })}
-                        >
-                          <span className="draft-meta">
-                            {formatDate(draft.updatedAt)} · {words} {words === 1 ? "word" : "words"}
-                          </span>
-                          <span className="draft-excerpt">{draft.body}</span>
-                          <span className="draft-prompt">Prompt: {draft.prompt}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="draft-delete"
-                          aria-label="Delete draft"
-                          onClick={() => removeDraft(draft.id)}
-                        >
-                          <Trash2 size={14} strokeWidth={1.6} aria-hidden="true" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          </aside>
-        </>
-      )}
+        {panel === "notes" && (
+          <NotesDrawer
+            savedNotes={savedNotes}
+            onAddNote={handleAddNote}
+            onDeleteNote={handleDeleteNote}
+            onBurst={triggerBurst}
+            onClose={() => setPanel(null)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Toast */}
       {toast && (

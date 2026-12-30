@@ -10,7 +10,7 @@ const app = new Hono<{ Bindings: Env }>();
 app.get("/api/health", (c) => {
   return c.json({
     status: "ok",
-    service: "blank.",
+    service: "mansi-please-hire-me",
     environment: c.env.ENVIRONMENT ?? "production",
     timestamp: new Date().toISOString(),
   });
